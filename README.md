@@ -1,3 +1,3 @@
 # Melora website
 
-Landing page for https://melora.zerobots.network
+Landing page for https://melora.markets

@@ -25,7 +25,7 @@ function flower(seed, { theme = 'night', px = 300, grow = false, label = '' } = 
   c.plant = (text, slow = true) => { const b = bloom(text), id = ++run; if (!slow || calm()) return at(b, 1); let t0; const step = (now) => { if (id !== run) return; t0 ??= now; const t = Math.min(1, (now - t0) / 1100); at(b, t); if (t < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
   c.plant(seed, grow); return c;
 }
-const SITE = 'melora.zerobots.network';
+const SITE = 'melora.markets';
 // Opens the card maker. `make(hidden)` returns the card with or without amounts.
 function studio(make, { text, file, canHide = '', theme = 'night' }) {
   const dlg = $('#dlg'), c = h('canvas', { cls: 'cardv' }), pick = { theme: store.get('cardTheme', theme), size: 'wide' }; if (!THEMES[pick.theme]) pick.theme = theme;
