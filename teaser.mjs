@@ -17,7 +17,7 @@ $('#scene').append(flower('0x063f7cc5339f92a5fd7baf3d22233044fda1f327', { theme:
 $('#scene').children[0].classList.add('a'); $('#scene').children[1].classList.add('b'); $('#scene .ph').style.setProperty('--sbc', '#04181C'); words();
 const go = (sel) => $(sel).scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
 $('#grow').onsubmit = (e) => { e.preventDefault(); const a = $('#ba').value.trim(), ok = isAddress(a); $('#berr').hidden = ok; if (!ok) return; now = a; main.plant(a); words(); scatter($('#scene')); $('#ba').blur(); if ($('#scene').getBoundingClientRect().top > innerHeight * .55) go('#scene'); };
-turn($('#scene .a'), -1, 5); turn($('#scene .b'), 1, 5); lean($('.first'), $('#scene .ph'));
+turn($('#scene .a'), -1, 5); turn($('#scene .b'), 1, 5); lean($('#plant'), $('#scene .ph'));
 $('#any').onclick = () => { $('#ba').value = `0x${[...crypto.getRandomValues(new Uint8Array(20))].map((x) => x.toString(16).padStart(2, '0')).join('')}`; $('#grow').requestSubmit(); };
 $('#mk').onclick = card;
 

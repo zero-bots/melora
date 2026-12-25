@@ -1,13 +1,25 @@
 // Live tokens on Elysium mainnet from the public GeckoTerminal API (by CoinGecko).
 const API = 'https://api.geckoterminal.com/api/v2/networks/elysium', cache = new Map();
-async function get(path, base = API) {
-  path = base + path; const hit = cache.get(path); if (hit && Date.now() - hit.t < 60000) return hit.v;
+// The free API answers about 30 questions a minute. So equal questions share one answer, an answer is kept for a
+// minute, and when the API is busy an older answer (up to 30 minutes) is better than none.
+const store = (() => { try { return globalThis.sessionStorage; } catch { return undefined; } })(), KEY = 'melora.market', LONG = 18e5;
+try { for (const [k, v] of JSON.parse(store?.getItem(KEY) ?? '[]')) if (Date.now() - v.t < LONG) cache.set(k, v); } catch { /* start empty */ }
+const keep = () => { try { store?.setItem(KEY, JSON.stringify([...cache].filter(([, e]) => 't' in e).slice(-16))); } catch { /* full or blocked */ } };
+async function ask(path) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
   try {
     const r = await fetch(path, { headers: { accept: 'application/json' }, signal: c.signal });
-    if (r.status === 404) return null; if (r.status === 429) throw new Error('busy'); if (!r.ok) throw new Error('down');
-    const v = await r.json(); cache.set(path, { t: Date.now(), v }); return v;
+    if (r.status === 404) return null; if (r.status === 429) throw new Error('busy'); if (!r.ok) throw new Error('down'); return await r.json();
   } finally { clearTimeout(t); }
+}
+const running = new Map();
+async function get(path, base = API) {
+  path = base + path; const hit = cache.get(path); if (hit && Date.now() - hit.t < 60000) return hit.v; if (running.has(path)) return running.get(path);
+  const job = (async () => {
+    try { const v = await ask(path); if (v) { cache.delete(path); cache.set(path, { t: Date.now(), v }); keep(); } return v; }
+    catch (e) { if (hit && Date.now() - hit.t < LONG) return hit.v; await new Promise((r) => setTimeout(r, 2500)); const v = await ask(path); if (v) cache.set(path, { t: Date.now(), v }); return v; }
+  })();
+  running.set(path, job); try { return await job; } finally { running.delete(path); }
 }
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 export function pool(p, included = []) {
