@@ -22,16 +22,17 @@ async function get(path, base = API) {
   running.set(path, job); try { return await job; } finally { running.delete(path); }
 }
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const picture = (u) => (/^https:\/\/[\w.-]+\//.test(u ?? '') && !/missing/.test(u) ? u : '');
 export function pool(p, included = []) {
   const a = p.attributes, id = p.relationships?.base_token?.data?.id ?? '', t = included.find((x) => x.id === id)?.attributes, day = a.transactions?.h24 ?? {};
-  return { pair: a.name, symbol: t?.symbol ?? String(a.name).split(' / ')[0], name: t?.name ?? '', token: id.split('_')[1] ?? '', dex: p.relationships?.dex?.data?.id ?? '', created: a.pool_created_at, price: num(a.base_token_price_usd), liquidity: num(a.reserve_in_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24), change: num(a.price_change_percentage?.h24), buyers: num(day.buyers), sellers: num(day.sellers), buys: num(day.buys), sells: num(day.sells), locked: num(a.locked_liquidity_percentage) };
+  return { pool: a.address ?? '', img: picture(t?.image_url), pair: a.name, symbol: t?.symbol ?? String(a.name).split(' / ')[0], name: t?.name ?? '', token: id.split('_')[1] ?? '', dex: p.relationships?.dex?.data?.id ?? '', created: a.pool_created_at, price: num(a.base_token_price_usd), liquidity: num(a.reserve_in_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24), change: num(a.price_change_percentage?.h24), buyers: num(day.buyers), sellers: num(day.sellers), buys: num(day.buys), sells: num(day.sells), locked: num(a.locked_liquidity_percentage) };
 }
 export async function list(kind, sort = '') { const r = await get(`/${kind}?page=1&include=base_token${sort ? `&sort=${sort}` : ''}`); const seen = new Set(); return (r?.data ?? []).map((p) => pool(p, r.included)).filter((p) => !seen.has(p.token) && seen.add(p.token)); }
 export async function token(address) {
   const [t, p, i] = await Promise.all([get(`/tokens/${address}`), get(`/tokens/${address}/pools?page=1&include=base_token`), get(`/tokens/${address}/info`).catch(() => null)]);
   if (!t?.data) return null; const same = await sameSymbol(t.data.attributes.symbol, address).catch(() => null);
   const pools = (p?.data ?? []).map((x) => pool(x, p.included)).sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0)), a = t.data.attributes, n = i?.data?.attributes ?? {};
-  return { address, name: a.name, symbol: a.symbol, price: num(a.price_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24), pools, holders: num(n.holders?.count), top10: num(n.holders?.distribution_percentage?.top_10), honeypot: n.is_honeypot, same, links: [...(n.websites ?? []), n.twitter_handle && `https://x.com/${n.twitter_handle}`].filter((u) => /^https:\/\//.test(u ?? '')) };
+  return { address, img: picture(a.image_url), name: a.name, symbol: a.symbol, price: num(a.price_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24), pools, holders: num(n.holders?.count), top10: num(n.holders?.distribution_percentage?.top_10), honeypot: n.is_honeypot, same, links: [...(n.websites ?? []), n.twitter_handle && `https://x.com/${n.twitter_handle}`].filter((u) => /^https:\/\//.test(u ?? '')) };
 }
 // How many different tokens on Elysium use exactly this symbol, from the first page of search results.
 export async function sameSymbol(symbol, except = '') {

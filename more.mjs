@@ -3,6 +3,7 @@ import { $, h, flower, usd, price, age, short } from './js/ui.mjs';
 import { bloom } from './js/bloom.mjs';
 import { isAddress } from './js/address.mjs';
 import * as market from './js/market.mjs';
+import { logo } from './logo.mjs';
 import { seen, turn, still } from './motion.mjs';
 
 // ---- live market
@@ -18,7 +19,7 @@ async function show(kind) {
     const all = (await market.list(kind, kind === 'pools' ? 'h24_volume_usd_desc' : '')).filter((p) => isAddress(p.token)); if (me !== turnNo) return;
     if (!all.length) throw new Error('none'); const list = all.slice(0, 10), sum = (k) => all.reduce((n, p) => n + (p[k] ?? 0), 0);
     $('#sum').replaceChildren(...[['Traded in 24 hours', usd(sum('volume'))], ['Trades in 24 hours', (sum('buys') + sum('sells')).toLocaleString('en')], ['Pools counted', String(all.length)]].map(([k, v]) => h('div', {}, h('dd', {}, v), h('dt', {}, k))));
-    board.replaceChildren(h('ul', { cls: 'mk' }, list.map((p, i) => h('li', { style: `--i:${i}` }, h('button', { type: 'button', onclick: () => open(p.token), 'aria-label': `Check ${p.symbol}` }, flower(p.token, { theme: 'night', px: 54 }), h('span', { cls: 'nm' }, h('b', {}, p.symbol), h('i', {}, `${short(p.token)}, ${age(p.created)} old`)), cell('pr', 'Price', price(p.price)), cell('ch', 'Today', change(p.change)), cell('vo', 'Traded', usd(p.volume)), cell('li', 'Liquidity', usd(p.liquidity)), cell('bs', 'Buys and sells', split(p)), h('span', { cls: 'go' }, 'Check'))))));
+    board.replaceChildren(h('ul', { cls: 'mk' }, list.map((p, i) => h('li', { style: `--i:${i}` }, h('button', { type: 'button', onclick: () => open(p.token), 'aria-label': `Check ${p.symbol}` }, logo(p.token, p.img, 54), h('span', { cls: 'nm' }, h('b', {}, p.symbol), h('i', {}, `${short(p.token)}, ${age(p.created)} old`)), cell('pr', 'Price', price(p.price)), cell('ch', 'Today', change(p.change)), cell('vo', 'Traded', usd(p.volume)), cell('li', 'Liquidity', usd(p.liquidity)), cell('bs', 'Buys and sells', split(p)), h('span', { cls: 'go' }, 'Check'))))));
     $('#mnote').textContent = 'Live from GeckoTerminal. Totals cover the pools in this list, not the whole chain.';
   } catch { if (me !== turnNo) return; $('#sum').replaceChildren(); board.replaceChildren(h('p', { cls: 'soft' }, 'GeckoTerminal is not answering now. Wait a minute, then choose a list again.')); }
   board.classList.remove('busy');

@@ -3,9 +3,13 @@ import { $, h, flower, usd, price, age, short, checkList, tokenCard } from './js
 import { isAddress } from './js/address.mjs';
 import * as market from './js/market.mjs';
 import { turn } from './motion.mjs';
+import { logo, rings } from './logo.mjs';
+import { pulse, since } from './pulse.mjs';
+
+rings();
 
 const rows = $('#rows'), title = $('#dt'), tabs = [...document.querySelectorAll('.seg3 button')], TITLES = { trending_pools: 'Trending now', new_pools: 'Just listed', pools: 'Most traded' };
-let kind = 'trending_pools', turnNo = 0, shown = new Map();
+let kind = 'trending_pools', turnNo = 0, shown = new Map(), now = [];
 const change = (v) => h('b', { cls: `pc ${v === null ? '' : v >= 0 ? 'up' : 'down'}` }, v === null ? 'No trades' : `${v >= 0 ? '+' : '−'}${Math.abs(v) >= 100 ? Math.round(Math.abs(v)).toLocaleString('en') : Math.abs(v).toFixed(1)}%`);
 const waitRows = () => h('ul', { cls: 'lv wait', 'aria-hidden': 'true' }, [...Array(6)].map(() => h('li', {}, h('i'), h('i'), h('i'))));
 
@@ -14,10 +18,10 @@ async function list(quiet = false) {
   if (!quiet) rows.replaceChildren(waitRows());
   try {
     const all = (await market.list(kind, kind === 'pools' ? 'h24_volume_usd_desc' : '')).filter((p) => isAddress(p.token)).slice(0, 6); if (me !== turnNo) return; if (!all.length) throw new Error('none');
-    const before = shown; shown = new Map(all.map((p) => [p.token, p.price]));
+    const before = shown; shown = new Map(all.map((p) => [p.token, p.price])); now = all; if (kind === 'trending_pools') strip(all);
     rows.replaceChildren(h('ul', { cls: quiet ? 'lv' : 'lv in' }, all.map((p, i) => {
-      const old = before.get(p.token), moved = quiet && old && p.price && old !== p.price ? (p.price > old ? ' rose' : ' fell') : '';
-      return h('li', { style: `--i:${i}` }, h('button', { type: 'button', cls: `lrow${moved}`, 'aria-label': `Check ${p.symbol}`, onclick: () => look(p.token) }, flower(p.token, { theme: 'night', px: 48 }), h('span', { cls: 'ln' }, h('b', {}, p.symbol), h('i', {}, `${usd(p.volume)} traded`)), h('span', { cls: 'lp' }, h('b', {}, price(p.price)), h('i', {}, `${age(p.created)} old`)), change(p.change)));
+      const old = before.get(p.token), moved = quiet && old && p.price && old !== p.price ? (p.price > old ? ' hitb' : ' hits') : '';
+      return h('li', { style: `--i:${i}` }, h('button', { type: 'button', cls: `lrow${moved}`, 'data-pool': p.pool, 'aria-label': `Check ${p.symbol}`, onclick: () => look(p.token) }, logo(p.token, p.img, 48), h('span', { cls: 'ln' }, h('b', {}, p.symbol), h('i', {}, `${usd(p.volume)} traded`)), h('span', { cls: 'lp' }, h('b', {}, price(p.price)), h('i', {}, `${age(p.created)} old`)), change(p.change)));
     })));
     $('#dnote').textContent = 'Live from GeckoTerminal';
   } catch { if (me !== turnNo || quiet) return; rows.replaceChildren(h('div', { cls: 'lmsg' }, h('p', {}, 'Live prices are not answering now.'), h('button', { cls: 'do', type: 'button', onclick: () => list() }, 'Try again'))); }
@@ -32,10 +36,21 @@ async function look(a) {
     const t = await market.token(a); if (me !== turnNo) return;
     if (!t) return rows.replaceChildren(back(), h('div', { cls: 'lmsg' }, h('p', {}, 'GeckoTerminal has no token at this address on Elysium. Check that you copied the token address, not a pool or a wallet.')));
     const c = market.checks(t), n = c.filter((x) => x.state === 'warn').length;
-    rows.replaceChildren(back(), h('div', { cls: 'lone' }, flower(a, { theme: 'night', px: 84 }), h('div', {}, h('h3', {}, t.symbol), h('p', {}, `${price(t.price)}, ${short(a)}`)), h('strong', { cls: n ? 'warn' : 'ok' }, n ? `${n} ${n === 1 ? 'warning' : 'warnings'}` : 'No warnings')), h('div', { cls: 'lchk', tabindex: '0', role: 'region', 'aria-label': 'Check result' }, checkList(c)), h('button', { cls: 'do wide', type: 'button', onclick: () => tokenCard(t, c) }, 'Share this check'));
+    rows.replaceChildren(back(), h('div', { cls: 'lone' }, logo(a, t.img, 84), h('div', {}, h('h3', {}, t.symbol), h('p', {}, `${price(t.price)}, ${short(a)}`)), h('strong', { cls: n ? 'warn' : 'ok' }, n ? `${n} ${n === 1 ? 'warning' : 'warnings'}` : 'No warnings')), h('div', { cls: 'lchk', tabindex: '0', role: 'region', 'aria-label': 'Check result' }, checkList(c)), h('button', { cls: 'do wide', type: 'button', onclick: () => tokenCard(t, c) }, 'Share this check'));
     $('#dnote').textContent = 'These are signals, not advice';
   } catch { if (me === turnNo) rows.replaceChildren(back(), h('div', { cls: 'lmsg' }, h('p', {}, 'Could not load market data. Wait a minute, then try again.'))); }
 }
+// The running strip: the same live tokens, twice in a row so that it never ends. It rests under the pointer.
+function strip(all) {
+  const part = () => h('div', {}, all.map((p) => h('button', { type: 'button', tabindex: '-1', onclick: () => look(p.token) }, logo(p.token, p.img, 26), h('b', {}, p.symbol), h('span', {}, price(p.price)), change(p.change)))), box = $('#strip');
+  if (!box.firstChild) return box.replaceChildren(h('div', { cls: 'run' }, part(), part(), part(), part())); [...box.firstChild.children].forEach((x) => x.replaceWith(part()));
+}
+// A real trade lights up its row: green for a buy, red for a sale. The last one is written under the list.
+const flash = (el, cls) => { el.classList.remove('hitb', 'hits', 'hitn'); void el.offsetWidth; el.classList.add(cls); };
+pulse('https://api.geckoterminal.com/api/v2/networks/elysium/', () => { const r = rows.getBoundingClientRect(); return r.bottom < 0 || r.top > innerHeight ? [] : [...rows.querySelectorAll('[data-pool]')].map((x) => x.dataset.pool).filter(Boolean); }, (t) => {
+  const row = rows.querySelector(`[data-pool="${t.pool}"]`), p = now.find((x) => x.pool === t.pool); if (!row || !p) return; flash(row, t.buy ? 'hitb' : 'hits');
+  $('#dnote').replaceChildren(h('b', { cls: t.buy ? 'up' : 'down' }, `${t.buy ? 'Bought' : 'Sold'} ${usd(t.usd)}`), ` of ${p.symbol}, ${since(t.at)}`); flash($('#dnote'), 'hitn');
+});
 for (const b of tabs) b.onclick = () => { kind = b.dataset.kind; list(); };
 $('#qf').onsubmit = (e) => { e.preventDefault(); const a = $('#qa').value.trim(), ok = isAddress(a); $('#qerr').hidden = ok; if (ok) { $('#qa').blur(); look(a); } };
 list();
