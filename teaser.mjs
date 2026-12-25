@@ -18,6 +18,7 @@ $('#scene').children[0].classList.add('a'); $('#scene').children[1].classList.ad
 const go = (sel) => $(sel).scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
 $('#grow').onsubmit = (e) => { e.preventDefault(); const a = $('#ba').value.trim(), ok = isAddress(a); $('#berr').hidden = ok; if (!ok) return; now = a; main.plant(a); words(); scatter($('#scene')); $('#ba').blur(); if ($('#scene').getBoundingClientRect().top > innerHeight * .55) go('#scene'); };
 turn($('#scene .a'), -1, 5); turn($('#scene .b'), 1, 5); lean($('.first'), $('#scene .ph'));
+$('#any').onclick = () => { $('#ba').value = `0x${[...crypto.getRandomValues(new Uint8Array(20))].map((x) => x.toString(16).padStart(2, '0')).join('')}`; $('#grow').requestSubmit(); };
 $('#mk').onclick = card;
 
 // ---- the garden: live tokens, each with its own flower
@@ -56,6 +57,6 @@ const tick = () => { const m = Math.max(0, Math.floor((START - Date.now()) / 100
 tick(); setInterval(tick, 1000);
 
 // ---- arriving, and the menu shows where you are
-rise(document.querySelectorAll('.band .xl, .band .lead, #tc, #out, #mk, #count')); seen($('.when'), () => $('.when').classList.add('go'));
+rise(document.querySelectorAll('.band .xl, .band .lead, #tc, #out, #mk, #count, .seg2, .side, .parts, details, .fcols > *')); seen($('.when'), () => $('.when').classList.add('go'));
 const links = [...document.querySelectorAll('.top nav a')], here = () => { const at = links.filter((l) => $(l.getAttribute('href')).getBoundingClientRect().top < innerHeight * .4).pop(); for (const l of links) l.classList.toggle('here', l === at); };
 addEventListener('scroll', here, { passive: true }); here();

@@ -12,9 +12,9 @@ async function get(path, base = API) {
 const num = (v) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 export function pool(p, included = []) {
   const a = p.attributes, id = p.relationships?.base_token?.data?.id ?? '', t = included.find((x) => x.id === id)?.attributes, day = a.transactions?.h24 ?? {};
-  return { pair: a.name, symbol: t?.symbol ?? String(a.name).split(' / ')[0], name: t?.name ?? '', token: id.split('_')[1] ?? '', dex: p.relationships?.dex?.data?.id ?? '', created: a.pool_created_at, liquidity: num(a.reserve_in_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24), change: num(a.price_change_percentage?.h24), buyers: num(day.buyers), sellers: num(day.sellers), buys: num(day.buys), sells: num(day.sells), locked: num(a.locked_liquidity_percentage) };
+  return { pair: a.name, symbol: t?.symbol ?? String(a.name).split(' / ')[0], name: t?.name ?? '', token: id.split('_')[1] ?? '', dex: p.relationships?.dex?.data?.id ?? '', created: a.pool_created_at, price: num(a.base_token_price_usd), liquidity: num(a.reserve_in_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24), change: num(a.price_change_percentage?.h24), buyers: num(day.buyers), sellers: num(day.sellers), buys: num(day.buys), sells: num(day.sells), locked: num(a.locked_liquidity_percentage) };
 }
-export async function list(kind) { const r = await get(`/${kind}?page=1&include=base_token`); const seen = new Set(); return (r?.data ?? []).map((p) => pool(p, r.included)).filter((p) => !seen.has(p.token) && seen.add(p.token)); }
+export async function list(kind, sort = '') { const r = await get(`/${kind}?page=1&include=base_token${sort ? `&sort=${sort}` : ''}`); const seen = new Set(); return (r?.data ?? []).map((p) => pool(p, r.included)).filter((p) => !seen.has(p.token) && seen.add(p.token)); }
 export async function token(address) {
   const [t, p, i] = await Promise.all([get(`/tokens/${address}`), get(`/tokens/${address}/pools?page=1&include=base_token`), get(`/tokens/${address}/info`).catch(() => null)]);
   if (!t?.data) return null; const same = await sameSymbol(t.data.attributes.symbol, address).catch(() => null);
