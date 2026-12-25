@@ -1,5 +1,7 @@
-/* One line drawing behind the whole page: four petals, repeated evenly from the middle. Dark sections let it through. */
-.pre{background-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%234BBFE2' stroke-opacity='.1'%3E%3Ccircle cx='0' cy='0' r='127.28'/%3E%3Ccircle cx='0' cy='180' r='127.28'/%3E%3Ccircle cx='180' cy='0' r='127.28'/%3E%3Ccircle cx='180' cy='180' r='127.28'/%3E%3C/g%3E%3C/svg%3E");background-size:144px 144px;background-position:50% 0}.pre .night2{background:#0F3A4466}@media(max-width:760px){.pre{background-size:120px 120px}}
+/* One set of rings behind the whole page. It stays in place while the page scrolls, so no section cuts it; dark sections let it through. */
+.pre .night2{background:#123F4A59}.rings{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.rings svg{position:absolute;left:50%;top:50%;width:3200px;height:3200px;max-width:none;transform:translate(-50%,-50%);fill:none;stroke:var(--ice);stroke-opacity:.1;stroke-width:1.4}
+.mo .rings circle{animation:wave 11s ease-in-out infinite;animation-delay:calc(var(--i)*.42s)}@keyframes wave{0%,34%,100%{stroke-opacity:.1}14%{stroke-opacity:.36}}
+@media(max-width:760px){.rings svg{width:2080px;height:2080px;stroke-width:1.8}}
 /* The first screen: what it does on the left, the live desk on the right. */
 .first{text-align:left;padding:clamp(26px,4.2vw,58px) var(--side) clamp(44px,5vw,76px)}
 .live2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(32px,5vw,80px);align-items:center;z-index:2;min-height:min(660px,calc(100vh - 170px))}
@@ -36,5 +38,5 @@
 
 @media(max-width:760px){.lrow .tlogo{width:42px;height:42px}.lone .tlogo{width:58px;height:58px}.mk .tlogo{width:46px;height:46px;grid-row:1/3}}
 @media(prefers-reduced-motion:reduce){.lrow.hitb,.lrow.hits,.lrow .pc,#dnote.hitn,.run{animation:none!important}}
-#rows .lv{overflow-y:auto;height:100%;scrollbar-width:thin;scrollbar-color:#3B6872 transparent;overscroll-behavior:auto;-webkit-mask:linear-gradient(#000 calc(100% - 44px),#0005);mask:linear-gradient(#000 calc(100% - 44px),#0005);padding-right:4px}#rows .lv.wait{overflow:hidden}
+#rows .lv{overflow-y:auto;height:100%;scrollbar-width:none;overscroll-behavior:auto;-webkit-mask:linear-gradient(#000 calc(100% - 44px),#0005);mask:linear-gradient(#000 calc(100% - 44px),#0005);padding-right:0}#rows .lv::-webkit-scrollbar{display:none}#rows .lv.wait{overflow:hidden}
 #market #mfind{display:block;margin-inline:0;width:min(420px,100%);background:var(--deep);border:1px solid #3B6872;border-radius:14px;color:var(--snow);min-height:52px;padding:0 18px;margin-block:22px 6px;font:inherit}#mfind::placeholder{color:var(--mist)}#mfind:focus{outline:3px solid var(--ice);outline-offset:2px}.mbtn{display:block;margin:28px auto 0}.band .mbtn.dark{background:var(--ice);color:var(--ink)}

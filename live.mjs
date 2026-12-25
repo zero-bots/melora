@@ -3,8 +3,10 @@ import { $, h, flower, usd, price, age, short, checkList, tokenCard } from './js
 import { isAddress } from './js/address.mjs';
 import * as market from './js/market.mjs';
 import { turn } from './motion.mjs';
-import { logo } from './logo.mjs';
+import { logo, rings } from './logo.mjs';
 import { pulse, since } from './pulse.mjs';
+
+rings();
 
 const rows = $('#rows'), title = $('#dt'), tabs = [...document.querySelectorAll('.seg3 button')], TITLES = { trending_pools: 'Trending now', new_pools: 'Just listed', pools: 'Most traded' };
 let busy = false, kind = 'trending_pools', turnNo = 0, shown = new Map(), now = [];
