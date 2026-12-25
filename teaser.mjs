@@ -58,5 +58,5 @@ tick(); setInterval(tick, 1000);
 
 // ---- arriving, and the menu shows where you are
 rise(document.querySelectorAll('.band .xl, .band .lead, #tc, #out, #mk, #count, .seg2, .side, .parts, details, .fcols > *')); seen($('.when'), () => $('.when').classList.add('go'));
-const links = [...document.querySelectorAll('.top nav a')], here = () => { const at = links.filter((l) => $(l.getAttribute('href')).getBoundingClientRect().top < innerHeight * .4).pop(); for (const l of links) l.classList.toggle('here', l === at); };
+const links = [...document.querySelectorAll('.top nav a[href^="#"]')], here = () => { const at = links.filter((l) => $(l.getAttribute('href')).getBoundingClientRect().top < innerHeight * .4).pop(); for (const l of links) l.classList.toggle('here', l === at); };
 addEventListener('scroll', here, { passive: true }); here();
