@@ -30,7 +30,7 @@ async function garden() {
     $('#beds').replaceChildren(...t.map((x, i) => h('button', { type: 'button', cls: `bed ${TINT[i]}`, 'aria-label': `Check ${x.symbol}`, onclick: () => { $('#ta').value = x.token; go('#check'); $('#tc').requestSubmit(); } }, flower(x.token, { theme: TINT[i], px: 240 }), h('b', {}, x.symbol), h('span', {}, move(x.change)), h('span', {}, `${usd(x.volume)} traded`))));
     rise($('#beds').children); [...$('#beds').children].forEach((b, i) => seen(b, () => setTimeout(() => b.querySelector('.bloom').plant(t[i].token), (i % 4) * 80)));
     $('#gnote').textContent = `Live from GeckoTerminal, last 24 hours. A place here is not advice.`;
-  } catch { $('#beds').replaceChildren(); $('#gnote').textContent = 'The garden needs live market data, and it is not answering now. Reload in a minute.'; }
+  } catch { setTimeout(garden, 15000); }
 }
 garden();
 

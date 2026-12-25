@@ -13,17 +13,22 @@ const cell = (cls, name, value) => h('span', { cls }, h('i', {}, name), value);
 // How buyers and sellers split over the last day.
 const split = (p) => { const all = (p.buys ?? 0) + (p.sells ?? 0); if (!all) return 'No trades'; const b = p.buys / all; return h('span', { cls: 'mix', role: 'img', 'aria-label': `${p.buys} buys and ${p.sells} sells` }, h('b', { style: `width:${(b * 100).toFixed(1)}%` })); };
 const open = (a) => { $('#ta').value = a; $('#check').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); $('#tc').requestSubmit(); };
-async function show(kind) {
-  const me = ++turnNo; for (const b of tabs) b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); board.classList.add('busy');
-  try {
-    const all = (await market.list(kind, kind === 'pools' ? 'h24_volume_usd_desc' : '')).filter((p) => isAddress(p.token)); if (me !== turnNo) return;
-    if (!all.length) throw new Error('none'); const list = all.slice(0, 10), sum = (k) => all.reduce((n, p) => n + (p[k] ?? 0), 0);
-    $('#sum').replaceChildren(...[['Traded in 24 hours', usd(sum('volume'))], ['Trades in 24 hours', (sum('buys') + sum('sells')).toLocaleString('en')], ['Pools counted', String(all.length)]].map(([k, v]) => h('div', {}, h('dd', {}, v), h('dt', {}, k))));
-    board.replaceChildren(h('ul', { cls: 'mk' }, list.map((p, i) => h('li', { style: `--i:${i}` }, h('button', { type: 'button', onclick: () => open(p.token), 'aria-label': `Check ${p.symbol}` }, logo(p.token, p.img, 54), h('span', { cls: 'nm' }, h('b', {}, p.symbol), h('i', {}, `${short(p.token)}, ${age(p.created)} old`)), cell('pr', 'Price', price(p.price)), cell('ch', 'Today', change(p.change)), cell('vo', 'Traded', usd(p.volume)), cell('li', 'Liquidity', usd(p.liquidity)), cell('bs', 'Buys and sells', split(p)), h('span', { cls: 'go' }, 'Check'))))));
-    $('#mnote').textContent = 'Live from GeckoTerminal. Totals cover the pools in this list, not the whole chain.';
-  } catch { if (me !== turnNo) return; $('#sum').replaceChildren(); board.replaceChildren(h('p', { cls: 'soft' }, 'GeckoTerminal is not answering now. Wait a minute, then choose a list again.')); }
+let kind = 'trending_pools', all = [], shown = 25, find = '';
+const row = (p, i) => h('li', { style: `--i:${Math.min(i % 25, 12)}` }, h('button', { type: 'button', onclick: () => open(p.token), 'aria-label': `Check ${p.symbol}` }, logo(p.token, p.img, 54), h('span', { cls: 'nm' }, h('b', {}, p.symbol), h('i', {}, `${short(p.token)}, ${age(p.created)} old`)), cell('pr', 'Price', price(p.price)), cell('ch', 'Today', change(p.change)), cell('vo', 'Traded', usd(p.volume)), cell('li', 'Liquidity', usd(p.liquidity)), cell('bs', 'Buys and sells', split(p)), h('span', { cls: 'go' }, 'Check')));
+function paint() {
+  const hits = all.filter((p) => !find || `${p.symbol} ${p.name} ${p.token}`.toLowerCase().includes(find)), sum = (k) => all.reduce((n, p) => n + (p[k] ?? 0), 0), rest = hits.length > shown || (!find && market.hasMore(kind));
+  $('#sum').replaceChildren(...[['Traded in 24 hours', usd(sum('volume'))], ['Trades in 24 hours', (sum('buys') + sum('sells')).toLocaleString('en')], ['Tokens in this list', String(all.length)]].map(([k, v]) => h('div', {}, h('dd', {}, v), h('dt', {}, k))));
+  board.replaceChildren(hits.length ? h('ul', { cls: 'mk' }, hits.slice(0, shown).map(row)) : h('p', { cls: 'soft' }, 'No token in this list matches.'), rest ? h('button', { cls: 'do dark mbtn', type: 'button', onclick: wider }, 'Show more tokens') : '');
+  $('#mnote').textContent = 'Live from GeckoTerminal. Totals cover the tokens in this list, not the whole chain.';
+}
+async function wider() { const at = shown, me = turnNo; shown += 25; if (shown > all.length && market.hasMore(kind)) { board.classList.add('busy'); try { const l = await market.more(kind); if (me === turnNo) all = l.filter((p) => isAddress(p.token)); } catch { shown = at; } board.classList.remove('busy'); } if (me !== turnNo) return; paint(); board.querySelectorAll('.mk button')[at]?.focus({ preventScroll: true }); }
+async function show(k) {
+  const me = ++turnNo; if (k !== kind) shown = 25; kind = k; for (const b of tabs) b.setAttribute('aria-pressed', String(b.dataset.kind === kind)); board.classList.add('busy');
+  try { all = (await market.list(kind)).filter((p) => isAddress(p.token)); if (me !== turnNo) return; if (!all.length) throw new Error('none'); paint(); for (let i = 0; i < 2 && all.length < 25 && market.hasMore(kind); i++) { all = (await market.more(kind)).filter((p) => isAddress(p.token)); if (me !== turnNo) return; paint(); } }
+  catch { if (me !== turnNo) return; if (!all.length) { $('#mnote').textContent = 'Prices are on their way'; setTimeout(() => { if (me === turnNo) show(kind); }, 12000); } }
   board.classList.remove('busy');
 }
+$('#mfind').oninput = (e) => { find = e.target.value.trim().toLowerCase(); shown = 25; paint(); };
 for (const b of tabs) b.onclick = () => show(b.dataset.kind);
 seen($('#market'), () => show('trending_pools'));
 

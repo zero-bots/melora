@@ -2,22 +2,27 @@
 const API = 'https://api.geckoterminal.com/api/v2/networks/elysium', cache = new Map();
 // The free API answers about 30 questions a minute. So equal questions share one answer, an answer is kept for a
 // minute, and when the API is busy an older answer (up to 30 minutes) is better than none.
-const store = (() => { try { return globalThis.sessionStorage; } catch { return undefined; } })(), KEY = 'melora.market', LONG = 18e5;
+const store = (() => { try { return globalThis.localStorage; } catch { return undefined; } })(), KEY = 'melora.market', LONG = 864e5;
 try { for (const [k, v] of JSON.parse(store?.getItem(KEY) ?? '[]')) if (Date.now() - v.t < LONG) cache.set(k, v); } catch { /* start empty */ }
-const keep = () => { try { store?.setItem(KEY, JSON.stringify([...cache].filter(([, e]) => 't' in e).slice(-16))); } catch { /* full or blocked */ } };
-async function ask(path) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
+const keep = () => { try { store?.setItem(KEY, JSON.stringify([...cache].filter(([, e]) => 't' in e).slice(-14))); } catch { /* full or blocked */ } };
+// Our own copy of the market, which has no such limit. When it cannot be reached, the public API is asked directly.
+export const FEED = 'https://api.melora.markets/v1/elysium/'; let away = 0; export const feedUp = () => Date.now() > away;
+async function ask(path, ms = 9000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   try {
     const r = await fetch(path, { headers: { accept: 'application/json' }, signal: c.signal });
     if (r.status === 404) return null; if (r.status === 429) throw new Error('busy'); if (!r.ok) throw new Error('down'); return await r.json();
   } finally { clearTimeout(t); }
 }
+const viaFeed = async (path) => { if (!feedUp()) throw new Error('away'); try { return await ask(FEED + path, 5000); } catch (e) { away = Date.now() + 3e5; throw e; } };
 const running = new Map();
-async function get(path, base = API) {
+async function get(path, base = API, feed = `raw${path}`) {
   path = base + path; const hit = cache.get(path); if (hit && Date.now() - hit.t < 60000) return hit.v; if (running.has(path)) return running.get(path);
+  const put = (v) => { if (v) { cache.delete(path); cache.set(path, { t: Date.now(), v }); keep(); } return v; };
   const job = (async () => {
-    try { const v = await ask(path); if (v) { cache.delete(path); cache.set(path, { t: Date.now(), v }); keep(); } return v; }
-    catch (e) { if (hit && Date.now() - hit.t < LONG) return hit.v; await new Promise((r) => setTimeout(r, 2500)); const v = await ask(path); if (v) cache.set(path, { t: Date.now(), v }); return v; }
+    try { return put(await viaFeed(feed)); } catch { /* ask directly */ }
+    try { return put(await ask(path)); }
+    catch { if (hit && Date.now() - hit.t < LONG) return hit.v; await new Promise((r) => setTimeout(r, 2500)); return put(await ask(path)); }
   })();
   running.set(path, job); try { return await job; } finally { running.delete(path); }
 }
@@ -27,7 +32,32 @@ export function pool(p, included = []) {
   const a = p.attributes, id = p.relationships?.base_token?.data?.id ?? '', t = included.find((x) => x.id === id)?.attributes, day = a.transactions?.h24 ?? {};
   return { pool: a.address ?? '', img: picture(t?.image_url), pair: a.name, symbol: t?.symbol ?? String(a.name).split(' / ')[0], name: t?.name ?? '', token: id.split('_')[1] ?? '', dex: p.relationships?.dex?.data?.id ?? '', created: a.pool_created_at, price: num(a.base_token_price_usd), liquidity: num(a.reserve_in_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24), change: num(a.price_change_percentage?.h24), buyers: num(day.buyers), sellers: num(day.sellers), buys: num(day.buys), sells: num(day.sells), locked: num(a.locked_liquidity_percentage) };
 }
-export async function list(kind, sort = '') { const r = await get(`/${kind}?page=1&include=base_token${sort ? `&sort=${sort}` : ''}`); const seen = new Set(); return (r?.data ?? []).map((p) => pool(p, r.included)).filter((p) => !seen.has(p.token) && seen.add(p.token)); }
+// The lists. Our copy gives a whole list at once, the public API gives it in pages of twenty.
+const lists = new Map(), listPath = (kind, page) => `/${kind}?page=${page}&include=base_token${kind === 'pools' ? '&sort=h24_volume_usd_desc' : ''}`;
+const rowsOf = (r) => (r?.data ?? []).map((p) => pool(p, r.included));
+/** All rows known so far, one for each token, with the newest prices of the first page. */
+export async function list(kind) {
+  const l = lists.get(kind) ?? { rows: new Map(), page: 1, end: false }, page = () => get(listPath(kind, 1));
+  if (l.whole && Date.now() - l.at < 60000) return [...l.rows.values()];
+  try { const r = await viaFeed(kind); if (!r?.data?.length) throw new Error('empty'); l.rows = new Map(); for (const p of rowsOf(r)) if (p.token && !l.rows.has(p.token)) l.rows.set(p.token, p); Object.assign(l, { whole: true, end: true, at: Date.now() }); }
+  catch { l.whole = false; const first = rowsOf(await page()), next = new Map(); for (const p of first) if (p.token && !next.has(p.token)) next.set(p.token, p); for (const [k, v] of l.rows) if (!next.has(k)) next.set(k, v); l.rows = next; l.at = cache.get(API + listPath(kind, 1))?.t ?? Date.now(); if (first.length < 20) l.end = true; }
+  lists.set(kind, l); await logos(l.rows); return [...l.rows.values()];
+}
+/** The next page of a list. `hasMore` says when there is none. */
+export async function more(kind) {
+  const l = lists.get(kind); if (!l || l.end) return [...(l?.rows.values() ?? [])]; const got = rowsOf(await get(listPath(kind, l.page + 1))); l.page++; if (got.length < 20 || l.page >= 10) l.end = true;
+  for (const p of got) if (p.token && !l.rows.has(p.token)) l.rows.set(p.token, p); await logos(l.rows); return [...l.rows.values()];
+}
+export const hasMore = (kind) => !(lists.get(kind)?.end ?? true), asOf = (kind) => lists.get(kind)?.at ?? 0;
+// Logos that GeckoTerminal does not have. DexScreener knows some more of them.
+const art = new Map();
+async function logos(rows) {
+  const none = [...rows.values()].filter((p) => !p.img), need = none.filter((p) => !art.has(p.token)).slice(0, 60);
+  await Promise.all([0, 30].map(async (i) => { const part = need.slice(i, i + 30); if (!part.length) return; try { const r = await ask(`https://api.dexscreener.com/tokens/v1/elysium/${part.map((p) => p.token).join(',')}`, 4000); for (const p of part) art.set(p.token, picture((Array.isArray(r) ? r : []).find((x) => x.baseToken?.address?.toLowerCase() === p.token.toLowerCase() && x.info?.imageUrl)?.info.imageUrl)); } catch { /* the flower stays */ } }));
+  for (const p of none) p.img = art.get(p.token) ?? '';
+}
+/** The newest trades of a pool, from our copy or from the public API. */
+export const trades = (p) => feedUp() ? `${FEED}trades/${p}` : `${API}/pools/${p}/trades`;
 export async function token(address) {
   const [t, p, i] = await Promise.all([get(`/tokens/${address}`), get(`/tokens/${address}/pools?page=1&include=base_token`), get(`/tokens/${address}/info`).catch(() => null)]);
   if (!t?.data) return null; const same = await sameSymbol(t.data.attributes.symbol, address).catch(() => null);
