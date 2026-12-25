@@ -3,10 +3,8 @@ import { $, h, flower, usd, price, age, short, checkList, tokenCard } from './js
 import { isAddress } from './js/address.mjs';
 import * as market from './js/market.mjs';
 import { turn } from './motion.mjs';
-import { logo, rings } from './logo.mjs';
+import { logo } from './logo.mjs';
 import { pulse, since } from './pulse.mjs';
-
-rings();
 
 const rows = $('#rows'), title = $('#dt'), tabs = [...document.querySelectorAll('.seg3 button')], TITLES = { trending_pools: 'Trending now', new_pools: 'Just listed', pools: 'Most traded' };
 let busy = false, kind = 'trending_pools', turnNo = 0, shown = new Map(), now = [];
@@ -18,7 +16,7 @@ async function list(quiet = false, next = false) {
   if (!quiet) rows.replaceChildren(waitRows());
   try {
     const all = (await (next ? market.more(kind) : market.list(kind))).filter((p) => isAddress(p.token)).slice(0, 60); if (me !== turnNo) return; if (!all.length) throw new Error('none');
-    const before = shown; shown = new Map(all.map((p) => [p.token, p.price])); now = all; if (kind === 'trending_pools') strip(all.slice(0, 16));
+    const before = shown; shown = new Map(all.map((p) => [p.token, p.price])); now = all;
     const y = rows.querySelector('.lv')?.scrollTop ?? 0; rows.replaceChildren(h('ul', { tabindex: '0', 'aria-label': TITLES[kind], cls: quiet ? 'lv' : 'lv in' }, all.map((p, i) => {
       const old = before.get(p.token), moved = quiet && old && p.price && old !== p.price ? (p.price > old ? ' hitb' : ' hits') : '';
       return h('li', { style: `--i:${Math.min(i, 9)}` }, h('button', { type: 'button', cls: `lrow${moved}`, 'data-pool': p.pool, 'aria-label': `Check ${p.symbol}`, onclick: () => look(p.token) }, logo(p.token, p.img, 48), h('span', { cls: 'ln' }, h('b', {}, p.symbol), h('i', {}, `${usd(p.volume)} traded`)), h('span', { cls: 'lp' }, h('b', {}, price(p.price)), h('i', {}, `${age(p.created)} old`)), change(p.change)));
@@ -39,11 +37,6 @@ async function look(a) {
     rows.replaceChildren(back(), h('div', { cls: 'lone' }, logo(a, t.img, 84), h('div', {}, h('h3', {}, t.symbol), h('p', {}, `${price(t.price)}, ${short(a)}`)), h('strong', { cls: n ? 'warn' : 'ok' }, n ? `${n} ${n === 1 ? 'warning' : 'warnings'}` : 'No warnings')), h('div', { cls: 'lchk', tabindex: '0', role: 'region', 'aria-label': 'Check result' }, checkList(c)), h('button', { cls: 'do wide', type: 'button', onclick: () => tokenCard(t, c) }, 'Share this check'));
     $('#dnote').textContent = 'These are signals, not advice';
   } catch { if (me === turnNo) rows.replaceChildren(back(), h('div', { cls: 'lmsg' }, h('p', {}, 'Could not load market data. Wait a minute, then try again.'))); }
-}
-// The running strip: the same live tokens, twice in a row so that it never ends. It rests under the pointer.
-function strip(all) {
-  const part = () => h('div', {}, all.map((p) => h('button', { type: 'button', tabindex: '-1', onclick: () => look(p.token) }, logo(p.token, p.img, 26), h('b', {}, p.symbol), h('span', {}, price(p.price)), change(p.change)))), box = $('#strip');
-  if (!box.firstChild) return box.replaceChildren(h('div', { cls: 'run' }, part(), part(), part(), part())); [...box.firstChild.children].forEach((x) => x.replaceWith(part()));
 }
 // A real trade lights up its row: green for a buy, red for a sale. The last one is written under the list.
 const flash = (el, cls) => { el.classList.remove('hitb', 'hits', 'hitn'); void el.offsetWidth; el.classList.add(cls); };
