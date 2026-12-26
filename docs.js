@@ -1,4 +1,4 @@
-var p=i=>String(i).replace(/[&<>"']/g,a=>`&#${a.charCodeAt(0)};`),T=i=>i.toLowerCase().replace(/<[^>]+>|[^a-z0-9 ]/g,"").trim().replace(/ +/g,"-"),m=(i,a)=>p(i).replace(/`([^`]+)`/g,(n,e)=>`<code>${e}</code>`).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\{\{(\w+)\}\}/g,(n,e)=>a[e]??'<span class="d-wait">loading</span>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(n,e,t)=>{let l=t.match(/^(\w[\w-]*)\.md$/);return l?`<a href="#/docs/${l[1]}">${e}</a>`:/^(https:\/\/|#\/)/.test(t)?`<a href="${t}"${t[0]==="h"?' target="_blank" rel="noopener"':""}>${e}</a>`:e}),S=/(\/\/.*|#[^\n&]*$)|\b(function|external|public|view|returns|struct|event|error|const|await|import|from|export|node|cd|npm|forge|curl|emit|mapping|constant|immutable|memory|calldata|require|revert|if|return)\b/gm,x=i=>p(i).replace(/&#39;/g,"'").replace(/&#34;/g,'"').replace(S,(a,n)=>n?`<i>${a}</i>`:`<b>${a}</b>`);function C(i){let a=i.trim().split(`
+var p=i=>String(i).replace(/[&<>"']/g,a=>`&#${a.charCodeAt(0)};`),T=i=>i.toLowerCase().replace(/<[^>]+>|[^a-z0-9 ]/g,"").trim().replace(/ +/g,"-"),m=(i,a)=>p(i).replace(/`([^`]+)`/g,(n,e)=>`<code>${e}</code>`).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\{\{(\w+)\}\}/g,(n,e)=>a[e]??'<span class="d-wait">loading</span>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(n,e,t)=>{let l=t.match(/^(\w[\w-]*)\.md$/);return l?`<a href="#/docs/${l[1]}">${e}</a>`:/^(https:\/\/|#\/)/.test(t)?`<a href="${t}"${t[0]==="h"?' target="_blank" rel="noopener"':""}>${e}</a>`:e}),S=/((?<!:)\/\/.*|(?<!&)#[^\n&]*$)|\b(function|external|public|view|returns|struct|event|error|const|await|import|from|export|node|cd|npm|forge|curl|emit|mapping|constant|immutable|memory|calldata|require|revert|if|return)\b/gm,x=i=>p(i).replace(/&#39;/g,"'").replace(/&#34;/g,'"').replace(S,(a,n)=>n?`<i>${a}</i>`:`<b>${a}</b>`);function C(i){let a=i.trim().split(`
 `).map(n=>n.split("|").map(e=>e.trim()));return`<div class="d-flow" data-flow="0"><ol>${a.map(([n],e)=>`<li><button type="button" data-node="${e}"${e?"":' aria-current="step"'}><span>${e+1}</span>${p(n)}</button></li>`).join("")}</ol><p aria-live="polite">${p(a[0][1])}</p><template>${p(JSON.stringify(a.map(n=>n[1])))}</template></div>`}function M(i,a={}){let n=[],e=i.replace(/\r/g,"").split(`
 `),t=0;for(;t<e.length;){let l=e[t];if(!l.trim()){t++;continue}if(l.startsWith("```")){let r=l.slice(3).trim(),d=[];for(;++t<e.length&&!e[t].startsWith("```");)d.push(e[t]);t++;let o=d.join(`
 `);n.push(r==="flow"?C(o):r==="live"?`<div class="d-live"><div><code>GET ${p(o.trim())}</code><button type="button" data-run="${p(o.trim())}">Run it</button></div><pre hidden tabindex="0"></pre></div>`:`<div class="d-code"><button type="button" data-copy aria-label="Copy this code">Copy</button><pre tabindex="0"><code>${x(o)}</code></pre></div>`);continue}let c=l.match(/^(#{1,3}) (.*)/);if(c){n.push(`<h${c[1].length} id="d-${T(c[2])}">${m(c[2],a)}</h${c[1].length}>`),t++;continue}if(l.startsWith("|")){let r=[];for(;e[t]?.startsWith("|");)r.push(e[t++].slice(1,-1).split("|").map(u=>m(u.trim(),a)));let[d,,...o]=r;n.push(`<div class="d-table" tabindex="0"><table><thead><tr>${d.map(u=>`<th>${u}</th>`).join("")}</tr></thead><tbody>${o.map(u=>`<tr>${u.map((f,w)=>`<td data-h="${d[w].replace(/<[^>]+>/g,"")}">${f}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);continue}if(l.startsWith("> ")){let r=[];for(;e[t]?.startsWith(">");)r.push(e[t++].replace(/^> ?/,""));n.push(`<blockquote>${m(r.join(" "),a)}</blockquote>`);continue}let s=/^(-|\d+\.) /;if(s.test(l)){let r=/^\d/.test(l),d=[];for(;e[t]&&(s.test(e[t])||/^ {2,}\S/.test(e[t]));)s.test(e[t])?d.push(e[t].replace(s,"")):d[d.length-1]+=" "+e[t].trim(),t++;n.push(`<${r?"ol":"ul"}>${d.map(o=>`<li>${m(o,a)}</li>`).join("")}</${r?"ol":"ul"}>`);continue}let h=[];for(;e[t]?.trim()&&!/^(#|\||>|```|- |\d+\. )/.test(e[t]);)h.push(e[t++]);h.length?n.push(`<p>${m(h.join(" "),a)}</p>`):t++}return n.join(`
@@ -123,6 +123,282 @@ import { bloom, paint, THEMES } from './js/bloom.mjs';
 const flower = bloom('0x1111111111111111111111111111111111111111');
 paint(canvas.getContext('2d'), flower, 200, 200, 180, THEMES.night);
 \`\`\`
+`],["exit","Exit price",`# Exit price
+
+A price on a chart is the price of the next tiny trade. Your sale is bigger than that, so you get less.
+
+## The formula
+
+Most pools hold two sides: dollars on one, tokens on the other. The two amounts multiplied always stay the same. When you add tokens, dollars must leave, and each token gets fewer dollars than the one before.
+
+With \`h\` as the dollars on one side and \`s\` as the value of your sale at the shown price:
+
+| You want | Formula |
+| --- | --- |
+| What you receive | \`h × s ÷ (h + s)\` |
+| Share left in the pool | \`s ÷ (h + s)\` |
+| How far the price falls | \`1 − (h ÷ (h + s))²\` |
+
+## An example
+
+A pool shows $25,000 of liquidity, so each side holds $12,500. You sell tokens worth $1,200.
+
+- You receive 12,500 × 1,200 ÷ 13,700 = **$1,095**
+- You leave **$105** in the pool, or 8.8%
+- The price falls by 16.8%
+
+## The code
+
+\`\`\`js
+export function sell(sale, pool) {
+  const half = pool / 2;
+  if (!(half > 0)) return { get: 0, lost: 1, move: 1 };
+  return {
+    get: (half * sale) / (half + sale),
+    lost: sale / (half + sale),
+    move: 1 - (half / (half + sale)) ** 2,
+  };
+}
+\`\`\`
+
+\`\`\`python
+def sell(sale, pool):
+    half = pool / 2
+    if half <= 0:
+        return {"get": 0, "lost": 1, "move": 1}
+    return {
+        "get": half * sale / (half + sale),
+        "lost": sale / (half + sale),
+        "move": 1 - (half / (half + sale)) ** 2,
+    }
+
+print(sell(1200, 25000))
+\`\`\`
+
+## Where it is wrong
+
+- Fees are left out. A 1% pool takes about 1% more.
+- Pools with concentrated liquidity can be better near the price and much worse away from it.
+- Other people trade at the same time.
+`],["sandwich","Sandwich model",`# Sandwich model
+
+A sandwich is three trades in a row: a bot buys, you buy, the bot sells. You pay the difference.
+
+## Why it works
+
+Your order says the worst price you accept. That is the slippage setting. The bot buys just enough to push you to that limit, so your order still goes through. Then it sells into the price you raised.
+
+| Step | Pool before | What happens |
+| --- | --- | --- |
+| Before | $25,000 and 25,000 tokens | $1,000 would buy 962 tokens |
+| Bot buys | Same | It spends $445. The price rises 3.6% |
+| You buy | Fewer tokens left | You get 929 tokens |
+| Bot sells | Price is up 11.9% | It ends $35 ahead |
+
+This is the model at a 3.4% slippage setting. It has no fees, so a real bot earns a little less.
+
+## How common it was
+
+[Chainstack](https://chainstacklabs.github.io/elysium-sandwich-report/) counted 24,218 sandwiches on Elysium from 3 to 12 November 2026. They cost 6,968 wallets about $295,000, with a median loss of 3.4%. After the public launch it found 391, worth about $3,800.
+
+## What you can do
+
+- Set slippage low. Your setting is the most a bot can take this way.
+- Split a large order when the pool is small.
+- Check the pool size first. Small pools are cheaper to push.
+
+## The code
+
+The search finds the largest first trade that still lets your order pass.
+
+\`\`\`js
+export function sandwich({ half, spend, slippage }) {
+  const start = { dollars: half, tokens: half };
+  const fair = swap(start, spend).out;
+  const floor = fair * (1 - slippage);
+
+  let lo = 0, hi = half * 5;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    const you = swap(swap(start, mid).pool, spend).out;
+    if (you >= floor) lo = mid; else hi = mid;
+  }
+
+  const bot = swap(start, lo);
+  const you = swap(bot.pool, spend);
+  const exit = swapBack(you.pool, bot.out);
+  return { fair, got: you.out, botProfit: exit.out - lo };
+}
+\`\`\`
+`]]],["Build on Elysium",[["read","Read Hyperliquid",`# Read Hyperliquid from a contract
+
+Elysium lets a contract read Hyperliquid through fixed addresses. This guide goes from one read to a safe one.
+
+These are examples to learn from. They are not a deployed Melora contract, and they have not been audited.
+
+## Networks
+
+| | Test network | Main network |
+| --- | --- | --- |
+| Chain ID | 99801 | 99901 |
+| Data | Hyperliquid testnet | Hyperliquid |
+| Public RPC | \`https://testnet-rpc.elysium.kinetiq.xyz\` | See the [Elysium docs](https://elysium.kinetiq.xyz/docs/connecting-to-elysium) |
+
+## One read
+
+Address \`0x806\` gives the mark price of a perp. Send the index as one 32-byte word. There is no function selector.
+
+\`\`\`sh
+curl -s https://testnet-rpc.elysium.kinetiq.xyz \\
+  -H 'content-type: application/json' \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{
+    "to":"0x0000000000000000000000000000000000000806",
+    "data":"0x0000000000000000000000000000000000000000000000000000000000000000"
+  },"latest"]}'
+\`\`\`
+
+\`\`\`ts
+import { createPublicClient, http, encodeAbiParameters,
+  decodeAbiParameters } from 'viem';
+
+const client = createPublicClient({
+  transport: http('https://testnet-rpc.elysium.kinetiq.xyz'),
+});
+
+const { data } = await client.call({
+  to: '0x0000000000000000000000000000000000000806',
+  data: encodeAbiParameters([{ type: 'uint32' }], [0]),
+});
+const [raw] = decodeAbiParameters([{ type: 'uint64' }], data!);
+console.log('BTC mark, raw:', raw);
+\`\`\`
+
+\`\`\`python
+import json, urllib.request
+
+body = {"jsonrpc": "2.0", "id": 1, "method": "eth_call", "params": [
+    {"to": "0x" + "806".zfill(40), "data": "0x" + "0" * 64}, "latest"]}
+req = urllib.request.Request(
+    "https://testnet-rpc.elysium.kinetiq.xyz",
+    json.dumps(body).encode(), {"content-type": "application/json"})
+raw = int(json.load(urllib.request.urlopen(req))["result"], 16)
+print("BTC mark, raw:", raw)
+\`\`\`
+
+## From raw to dollars
+
+Divide by 10 to the power of \`6 − szDecimals\`. BTC has 5 size decimals, so a raw value of 650000 is $65,000.
+
+\`\`\`ts
+const dollars = Number(raw) / 10 ** (6 - szDecimals);
+\`\`\`
+
+## A read that can say no
+
+Three things can go wrong: the data is old, the read fails, or the answer has the wrong size. Stop on each one.
+
+\`\`\`solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+interface IEL1Read {
+  function requireLive(uint64 maxCoreAgeMs)
+    external view returns (uint64, uint64);
+}
+
+contract PriceGate {
+  IEL1Read constant EL1 = IEL1Read(address(0xE15));
+  address constant MARK = address(0x806);
+
+  error ReadFailed();
+  error TooHigh(uint64 price, uint64 limit);
+
+  function mark(uint32 index) public view returns (uint64 raw) {
+    // 1. Stop if the Hyperliquid data is more than two seconds old.
+    EL1.requireLive(2_000);
+
+    // 2. Read. The input is the bare argument, with no selector.
+    (bool ok, bytes memory out) = MARK.staticcall(abi.encode(index));
+
+    // 3. Never decode an answer you did not check.
+    if (!ok || out.length != 32) revert ReadFailed();
+    raw = abi.decode(out, (uint64));
+  }
+
+  // The price decides if the transaction may go on.
+  function onlyBelow(uint32 index, uint64 limit) external view {
+    uint64 price = mark(index);
+    if (price > limit) revert TooHigh(price, limit);
+  }
+}
+\`\`\`
+
+## Sending a transaction
+
+A plain call needs nothing more. A signed transaction must list each read in its access list first. For an input of exactly 32 bytes, the storage key is the input itself.
+
+\`\`\`ts
+import { encodeAbiParameters } from 'viem';
+
+const accessList = [{
+  address: '0x0000000000000000000000000000000000000806' as const,
+  storageKeys: [encodeAbiParameters([{ type: 'uint32' }], [0])],
+}];
+
+const gas = await publicClient.estimateGas({ account, to, data, accessList });
+const hash = await walletClient.sendTransaction({ to, data, accessList, gas });
+
+const receipt = await publicClient.waitForTransactionReceipt({ hash });
+if (receipt.status !== 'success') throw new Error('Reverted');
+\`\`\`
+
+- Leave a read out and it fails with \`EL1ReadUnavailable(2)\`. You still pay gas.
+- The clock at \`0xE15\` and the height at \`0x809\` need no entry.
+- Inputs of any other length go in pieces under \`0xe16\`. The [Elysium guide](https://elysium.kinetiq.xyz/docs/el1read-transactions) shows the layout.
+`],["limits","Gas and limits",`# Reads, gas and limits
+
+A short list to keep open while you build. Checked against the Elysium docs on 26 December 2026.
+
+## Useful reads
+
+| Address | Reads | Input | Output |
+| --- | --- | --- | --- |
+| \`0x801\` | Spot balance | \`address, uint64 token\` | \`uint64 total, hold, entryNtl\` |
+| \`0x806\` | Mark price | \`uint32 index\` | \`uint64\` |
+| \`0x807\` | Oracle price | \`uint32 index\` | \`uint64\` |
+| \`0x809\` | HyperCore height | none | \`uint64\` |
+| \`0x80E\` | Best bid and ask | \`uint32 asset\` | \`uint64 bid, ask\` |
+| \`0x80F\` | Margin summary | \`uint32 dex, address\` | \`int64 value, uint64 used, uint64 ntl, int64 rawUsd\` |
+| \`0x813\` | Position | \`address, uint32 perp\` | \`int64 size, uint64 entryNtl, int64 isolatedUsd, uint32 leverage, bool isolated\` |
+| \`0x8F0\` | Order book | \`uint32 asset, uint8 side, uint64 page\` | list of \`uint64 px, sz, n\` |
+
+## Gas
+
+The cost is \`1000 + 33 × (input bytes + output bytes)\`, with at least 32 output bytes.
+
+| Read | Input | Output | Gas |
+| --- | --- | --- | --- |
+| Mark price | 32 | 32 | 3,112 |
+| Best bid and ask | 32 | 64 | 4,168 |
+| Spot balance | 64 | 96 | 6,280 |
+| Margin summary | 64 | 128 | 7,336 |
+| Position | 64 | 160 | 8,392 |
+
+Add 2,400 for each address and 1,900 for each key in the access list. \`requireLive\` costs about 6,400.
+
+## Limits for one transaction
+
+| Limit | Value |
+| --- | --- |
+| Different reads | 32 |
+| Heavy reads | 8 of those 32 |
+| Access list keys | 256 |
+| Input of one read | 1,024 bytes |
+| Output of one read | 16,384 bytes |
+
+## How fresh the data is
+
+HyperCore makes a block about every 70 ms. The Elysium team says data can be read on Elysium 150 to 350 ms later. The Elysium sequencer vouches for the data, so a contract that uses it trusts the sequencer.
 `]]],["How it is built",[["data","Where data comes from",`# Where the data comes from
 
 Prices and pools come from GeckoTerminal. A small service of ours keeps each answer for a short time, so many visitors can look at once.
@@ -162,6 +438,7 @@ The site is plain HTML, CSS and JavaScript modules. It has no framework, no buil
 | \`js/card.mjs\` | Makes the pictures you can share |
 | \`js/address.mjs\` | Reads and compares addresses |
 | \`live.mjs\`, \`pulse.mjs\` | The live desk, and rows that light up with real trades |
+| \`fx/\` | Petals that fly while you scroll, the exit price, the sandwich model and the value chart |
 | \`motion.mjs\` | Slow turning and growing, off when you ask your device for less motion |
 
 ## Run it
