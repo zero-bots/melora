@@ -26,6 +26,12 @@ async function read(url, feedPath) {
   const old = cache.get(url);
   if (old && Date.now() - old.at < FRESH) return old.value;
   let value;
+  // The feed keeps the market lists ready. Single tokens are quicker at the source, so the feed is only the second try.
+  if (feedPath.startsWith('raw/')) {
+    try { value = await ask(url); } catch (e) { try { value = await ask(FEED + feedPath, 5000); } catch { if (old) return old.value; throw e; } }
+    if (value) cache.set(url, { at: Date.now(), value });
+    return value;
+  }
   if (Date.now() > feedRestsUntil) {
     try { value = await ask(FEED + feedPath, 5000); } catch { feedRestsUntil = Date.now() + 300_000; }
   }

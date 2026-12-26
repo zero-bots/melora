@@ -32,6 +32,7 @@ export function checks(t, now = Date.now()) {
   if (main && main.buyers !== null) add(main.buyers >= 50 ? 'ok' : 'warn', `${main.buyers.toLocaleString('en')} ${main.buyers === 1 ? 'wallet' : 'wallets'} bought in 24 hours`, 'Counted in the largest pool. Wallets are not people: one person can use many.', [main.buyers, 50, 'more', 1, 5000]);
   if (t.same?.count) add('warn', `${t.same.count}${t.same.more ? ' or more' : ''} other ${t.same.count === 1 && !t.same.more ? 'token uses' : 'tokens use'} the symbol ${t.symbol}`, 'Compare the full address with the project’s own page.');
   else if (t.same) add(t.same.more ? 'unknown' : 'ok', t.same.more ? 'Copies not fully checked' : 'No other token found with this symbol', t.same.more ? 'Search results are full, so there may be others.' : 'Searched on GeckoTerminal.');
+  else add('unknown', 'Copies not checked', 'The search did not answer. Compare the full address with the project’s own page.');
   if (t.honeypot === 'yes' || t.honeypot === true) add('warn', 'Flagged as a honeypot', 'Buyers may not be able to sell.');
   add(t.links.length ? 'ok' : 'unknown', t.links.length ? 'Has a public website or X account' : 'No website listed', t.links.length ? 'We do not check who runs it.' : 'The project has not added links on CoinGecko.');
   return out;

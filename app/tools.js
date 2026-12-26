@@ -55,7 +55,7 @@ async function tokenView(a) {
   const star = el('button', { type: 'button', cls: 'gh', onclick: () => { follow(tk); paintStar(); } }); const paintStar = () => { const on = isWatched(a); star.textContent = on ? 'In your garden' : 'Follow'; star.setAttribute('aria-pressed', String(on)); }; paintStar();
   const hue = bloom(a), tint = THEMES[['ice', 'snow', 'sun'][hue.n % 3]];
   const head = el('header', { cls: 'th', style: `--tint:${tint.bg}` }, el('div', { cls: 'tf' }, flowerView(a, { px: 210, grow: true, label: `The flower of ${short(a)}` })),
-    el('div', {}, tk.sample && el('p', { cls: 'tagx' }, 'Sample token with made-up numbers'), el('h1', {}, tk.name || tk.symbol), el('p', { cls: 'soft' }, tk.symbol, ' ', el('button', { type: 'button', cls: 'ln', onclick: () => copy(a, 'Address copied') }, short(a))),
+    el('div', {}, tk.sample && el('p', { cls: 'tagx' }, 'Sample token with made-up numbers'), el('h1', {}, tk.img && el('img', { cls: 'tl', src: tk.img, alt: '', width: 56, height: 56, onerror: (e) => e.target.remove() }), tk.name || tk.symbol), el('p', { cls: 'soft' }, tk.symbol, ' ', el('button', { type: 'button', cls: 'ln', onclick: () => copy(a, 'Address copied') }, short(a))),
       el('p', { cls: 'pr' }, price(tk.price)), el('div', { cls: 'rw' }, star, el('button', { type: 'button', cls: 'gh', onclick: () => cardFor(tk, g) }, 'Make a card'), !tk.sample && link(`https://www.geckoterminal.com/elysium/tokens/${a}`, 'GeckoTerminal', 'gh'))),
     el('div', { cls: 'gr' }, el('b', { 'data-g': g.letter }, g.letter), el('p', {}, el('strong', {}, `${g.good} good, ${g.bad} to look at, ${g.unknown} not known`), g.letter === '?' ? 'Too little is known for a letter.' : 'The letter only counts the signs below. Read them before you use it.')));
 
