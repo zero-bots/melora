@@ -28,7 +28,7 @@ async function read(url, feedPath) {
   let value;
   // The feed keeps the market lists ready. Single tokens are quicker at the source, so the feed is only the second try.
   if (feedPath.startsWith('raw/')) {
-    try { value = await ask(url); } catch (e) { try { value = await ask(FEED + feedPath, 5000); } catch { if (old) return old.value; throw e; } }
+    try { value = await ask(url); } catch (e) { value = await ask(FEED + feedPath, 4000).catch(() => null); if (!value) { if (old) return old.value; throw e; } }
     if (value) cache.set(url, { at: Date.now(), value });
     return value;
   }
@@ -108,6 +108,10 @@ export async function geckoHype() {
   const j = await ask('https://api.coingecko.com/api/v3/simple/price?ids=hyperliquid&vs_currencies=usd');
   return num(j?.hyperliquid?.usd);
 }
+// Extra facts must not hold up the page. After the wait they count as not known.
+const within = (promise, ms) => Promise.race([promise, new Promise((ok) => { setTimeout(() => ok(null), ms); })]).catch(() => null);
+// GeckoTerminal counts questions per minute. One more try later often gets through.
+const again = (question) => question().catch(() => new Promise((ok) => { setTimeout(ok, 3000); }).then(question));
 async function copiesOf(symbol, address) {
   const path = `/search/pools?query=${encodeURIComponent(symbol)}&network=elysium&include=base_token&page=1`;
   const j = await read(GECKO + path, `raw${path}`);
@@ -120,14 +124,16 @@ export async function token(address) {
   const sample = SAMPLES.find((s) => s.token === address);
   if (sample) return { ...sample, address, pools: [sample], split: { top_10: sample.liquidity > 1e5 ? '31' : '64', '11_20': '9', '21_40': '7', rest: sample.liquidity > 1e5 ? '53' : '20' }, holders: 900, top10: sample.liquidity > 1e5 ? 31 : 64, honeypot: null, same: { count: sample.symbol === 'TANSY' ? 3 : 0, more: false }, links: sample.liquidity > 5e4 ? ['https://melora.markets'] : [] };
   const get = (p) => read(CHAIN + p, `raw${p}`);
-  const [t, p, info] = await Promise.all([get(`/tokens/${address}`), get(`/tokens/${address}/pools?page=1&include=base_token`), get(`/tokens/${address}/info`).catch(() => null)]);
+  const first = again(() => get(`/tokens/${address}`));
+  const [t, p, info, same] = await Promise.all([first, again(() => get(`/tokens/${address}/pools?page=1&include=base_token`)), within(get(`/tokens/${address}/info`), 3500),
+    within(first.then((r) => (r?.data ? copiesOf(r.data.attributes.symbol, address) : null)), 3500)]);
   if (!t?.data) return null;
   const a = t.data.attributes; const i = info?.data?.attributes ?? {};
   return {
     address, img: safeImage(a.image_url), name: a.name, symbol: a.symbol, price: num(a.price_usd), fdv: num(a.fdv_usd), volume: num(a.volume_usd?.h24),
     pools: (p?.data ?? []).map((r) => poolFrom(r, p.included)).sort((x, y) => (y.liquidity ?? 0) - (x.liquidity ?? 0)),
     split: i.holders?.distribution_percentage ?? null, unlisted: !info, holders: num(i.holders?.count), top10: num(i.holders?.distribution_percentage?.top_10), honeypot: i.is_honeypot,
-    same: await copiesOf(a.symbol, address).catch(() => null),
+    same,
     links: [...(i.websites ?? []), i.twitter_handle && `https://x.com/${i.twitter_handle}`].filter((u) => /^https:\/\//.test(u ?? '')),
   };
 }
