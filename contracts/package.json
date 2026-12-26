@@ -1,0 +1,8 @@
+{
+  "name": "melora-contracts",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "build": "node scripts/forge.mjs build", "test": "node scripts/forge.mjs test", "local": "npm run build --silent && node scripts/local.mjs" },
+  "dependencies": { "@openzeppelin/contracts": "5.6.1" },
+  "devDependencies": { "@foundry-rs/anvil": "1.7.1", "@foundry-rs/forge": "1.7.1", "solc": "0.8.28", "viem": "2.58.15" }
+}

@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { safeSale, sandwiches, grade, light, journal, plan } from '../app/signs.js'; import { sell } from '../app/check.js'; import { csv } from '../app/lib.js';
+test('safe sale moves the price by the limit', () => { const s = safeSale(100000); assert.ok(Math.abs(sell(s, 100000).move - 0.02) < 1e-9); assert.equal(safeSale(0), 0); });
+const T = (block, from, kind, usd = 10) => ({ block, from, kind, usd });
+test('finds a sandwich', () => { const r = sandwiches([T(1, 'bot', 'buy'), T(1, 'you', 'buy', 50), T(1, 'bot', 'sell')]); assert.equal(r.length, 1); assert.equal(r[0].usd, 50); });
+test('other blocks, sells in between or one wallet alone are not a sandwich', () => { assert.equal(sandwiches([T(1, 'bot', 'buy'), T(2, 'you', 'buy'), T(3, 'bot', 'sell')]).length, 0); assert.equal(sandwiches([T(1, 'bot', 'buy'), T(1, 'you', 'sell'), T(1, 'bot', 'sell')]).length, 0); assert.equal(sandwiches([T(1, 'a', 'buy'), T(1, 'a', 'sell')]).length, 0); });
+test('grade needs four known signs', () => { const ok = { state: 'ok' }, w = { state: 'warn' }, u = { state: 'unknown' }; assert.equal(grade([ok, ok, u, u, u]).letter, '?'); assert.equal(grade([ok, ok, ok, ok, u]).letter, 'A'); assert.equal(grade([w, w, w, w]).letter, 'E'); });
+test('lights match Guard.sol', () => { assert.equal(light({ mark: 40000, oracle: 40000, age: 300 }).state, 'Go'); assert.equal(light({ mark: 40300, oracle: 40000, age: 100 }).state, 'Slow'); assert.equal(light({ mark: 41000, oracle: 40000, age: 100 }).state, 'Stop'); assert.equal(light({ mark: 40000, oracle: 40000, age: 5000 }).state, 'Stop'); assert.equal(light({ mark: NaN, oracle: 1, age: 1 }).state, 'Stop'); });
+test('journal keeps average cost', () => { const [r] = journal([{ token: 'a', kind: 'buy', amount: 10, usd: 100, fee: 1 }, { token: 'a', kind: 'sell', amount: 5, usd: 80, fee: 1 }], { a: (n) => n * 9 }); assert.equal(r.done, 28.5); assert.equal(r.cost, 50.5); assert.equal(r.open, -5.5); });
+test('32 reads fit, 33 do not', () => { assert.ok(plan({ 'Spot balance': 32 }).fits); assert.ok(!plan({ 'Spot balance': 33 }).fits); assert.equal(plan({ 'Mark price': 1 }).gas, 3112); });
+test('csv is safe to open', () => { assert.equal(csv([['=1+1', 'a"b', -5]]), `"'=1+1","a""b","-5"`); });

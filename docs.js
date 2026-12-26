@@ -33,7 +33,7 @@ You never connect a wallet, sign or pay. You only paste public addresses.
 
 ## What comes next
 
-Melora enters the Elysium Precompiles Hackathon. Building starts on 21 January 2027, and the launch app opens here when it works. See [Dates](dates.md).
+Melora enters the Elysium Precompiles Hackathon. The official build starts on 21 January 2027. A [practice launch](https://melora.markets/launch.html) with test money is open now. See [Dates](dates.md).
 `],["dates","Dates and plan",`# Dates and plan
 
 Melora is an entry for the [Elysium Precompiles Hackathon](https://taikai.network/en/kinetiq/hackathons/ElysiumPrecompilesHackathon).
@@ -41,13 +41,14 @@ Melora is an entry for the [Elysium Precompiles Hackathon](https://taikai.networ
 | Date | What happens |
 | --- | --- |
 | Now | Live market, token check, blooms, cards |
-| 21 January 2027 | Building of the launch app starts |
+| 26 December 2026 | Token tools, practice launch and a first version of the contracts |
+| 21 January 2027 | The official build starts |
 | 5 February 2027 | Melora is submitted |
 | 15 February 2027 | Results |
 
 ## What existed before the build
 
-The tools on this site were made before 21 January. The launch app and its contracts are made during the build, and we will show that work separately.
+Everything dated before 21 January 2027 in the [public history](https://github.com/zero-bots/melora/commits/main): the site, the token tools, the practice launch and the first version of the contracts. Work from the build is listed separately when we submit.
 
 ## Follow along
 
@@ -230,7 +231,184 @@ export function sandwich({ half, spend, slippage }) {
   return { fair, got: you.out, botProfit: exit.out - lo };
 }
 \`\`\`
-`]]],["Build on Elysium",[["read","Read Hyperliquid",`# Read Hyperliquid from a contract
+`],["tools","Token tools",`# Token tools
+
+Open [the tools](https://melora.markets/tools.html) and paste a token address. No wallet, no account.
+
+## On a token page
+
+| Part | What it tells you |
+| --- | --- |
+| What you get when you sell | The money a sale of $100, $1,000 or $10,000 would bring |
+| Signs | The same checks as on the home page, each with a sentence in plain words |
+| Its life so far | Price and trading, by the hour or the day |
+| Who holds it | Shares of the top 10, the next 10, the next 20 and everyone else |
+| Signs of sandwich attacks | One wallet that buys and sells around somebody else in one block |
+| Alarm | A message when liquidity falls, while Melora is open on your device |
+
+## The letter
+
+A to E counts the signs that are known. With fewer than four known signs there is no letter. It cannot see who runs a project.
+
+| Good signs | Letter |
+| --- | --- |
+| 90% or more | A |
+| 75% | B |
+| 55% | C |
+| 35% | D |
+| Less | E |
+
+## Your garden
+
+Tokens you follow, as flowers that wilt when liquidity falls. Your list and your trades stay on your device. You can save a copy in Settings.
+
+## Three lights
+
+The [Lights page](https://melora.markets/tools.html#/lights) reads HYPE prices from Hyperliquid and applies the rule from our sale contract. Press **Try a bad market** to see it stop.
+`]]],["Launches",[["launch","How a launch works",`# How a launch works
+
+You can [practise it](https://melora.markets/launch.html) with test money. The practice follows the rules of the contracts and does not touch a network.
+
+\`\`\`flow
+Join | Put money in at any time before the close. Early or late makes no difference.
+Change your mind | Take it back with one button until the close.
+One price | The contract sets one price, only while Hyperliquid data is fresh.
+Collect | You get tokens and the unused part of your money.
+Give back | Within seven days you can return all your tokens for 60% of what you paid.
+\`\`\`
+
+## The price
+
+\`\`\`
+raised      = the smaller of: money in, most the sale takes
+price       = raised / tokens for sale
+your tokens = your money / money in × tokens for sale
+your refund = your money − your tokens × price
+\`\`\`
+
+**Example.** 1,000,000 tokens, at most $50,000. $100,000 comes in, and $6,000 of it is yours. The price is $0.05. You get 60,000 tokens for $3,000, and $3,000 comes back.
+
+## When the market data is bad
+
+| Light | When | What happens |
+| --- | --- | --- |
+| Go | Data at most 2 seconds old, two HYPE prices within 0.5% | The price is set |
+| Slow | The prices are 0.5% to 2% apart | The sale waits ten minutes |
+| Stop | Old data, a failed read, or 2% apart or more | No price. The close moves by ten minutes, six times at most |
+
+If a sale cannot settle for three days, everyone gets everything back.
+
+## Where the money goes
+
+| Share | Where |
+| --- | --- |
+| 60% | Kept seven days for returns, then paid to the team in steps |
+| 20% | The first market. It can never be taken out |
+| 19% | Paid to the team in steps |
+| 1% | Melora, only when a sale works |
+
+Buyers who paid more than half can stop the steps. The rest then goes back to all buyers.
+
+## Pay later
+
+In a second kind of sale your money stays on Hyperliquid. You pledge an amount, and after the close the contract reads your balance. A pledge counts as far as there is money behind it, so fifty wallets get what one wallet gets.
+
+This one has an open problem: money moved between two wallets during the check can count twice. See [Contracts](contracts.md).
+`],["contracts","Contracts",`# Contracts
+
+The code is on [GitHub](https://github.com/zero-bots/melora/tree/main/contracts). It passes 48 tests on a local chain. It is **not deployed and not audited**.
+
+## Run the tests
+
+\`\`\`sh
+git clone https://github.com/zero-bots/melora
+cd melora/contracts
+npm install
+npm test
+npm run local
+\`\`\`
+
+\`npm run local\` runs one whole sale. The contract first refuses to set a price from data that is 5 seconds old, then sets it from fresh data.
+
+## The rule that needs Hyperliquid
+
+\`\`\`solidity
+function light() public view returns (Light) {
+  if (!EL1.live(guard.maxAgeMs)) return Light.Stop;
+  (bool ok, uint256 gap) = gapBps();
+  if (!ok || gap >= guard.stopBps) return Light.Stop;
+  return gap >= guard.slowBps ? Light.Slow : Light.Go;
+}
+\`\`\`
+
+Without the read there is no price. A read that fails counts as Stop, never as Go.
+
+## Who can do what
+
+| Who | Can | Cannot |
+| --- | --- | --- |
+| Buyer | Join, leave, collect, return, object | Get a better price than another buyer |
+| Team | Stop a sale before the price is set, which refunds everyone. Loosen the wallet limit at once, tighten it after two days | Take the liquidity, take money early, block a sale of tokens |
+| Anyone | Set the price after the close, press collect for a buyer, release a due step | Send that money anywhere else |
+| Melora | Receive 1% | Pause, change or empty a sale |
+
+## Known limits
+
+- In the pay later sale, a balance moved between wallets during the check can count twice.
+- The tests use stand-ins for Hyperliquid reads. A testnet run comes next.
+- The Elysium sequencer vouches for the data, so the contracts trust it.
+
+The full list is in [LIMITS.md](https://github.com/zero-bots/melora/blob/main/contracts/LIMITS.md).
+`]]],["Build on Elysium",[["api","API and alarms",`# API, assistants and alarms
+
+These programs are in the [server folder](https://github.com/zero-bots/melora/tree/main/server). They need Node 24 and no packages. You run them yourself, there is no public address yet.
+
+## Token check as JSON
+
+\`\`\`sh
+PORT=3010 node server/api.mjs
+curl http://127.0.0.1:3010/v1/tokens/trending
+\`\`\`
+
+| Request | Returns |
+| --- | --- |
+| \`GET /v1/check/<address>\` | Signs, liquidity, and what a sale would bring |
+| \`GET /v1/tokens/trending\` | Also \`new\` and \`top\` |
+| \`GET /health\` | \`{"ok":true}\` |
+
+## For AI assistants
+
+\`\`\`sh
+node server/mcp.mjs
+\`\`\`
+
+It offers two tools over MCP: \`check_token\` and \`list_tokens\`.
+
+## Alarms
+
+\`\`\`sh
+WATCH=0x...:25000 WEBHOOK_URL=https://... WEBHOOK_SECRET=... node server/watch.mjs
+\`\`\`
+
+Each message is signed. Compare \`x-melora-signature\` with your own HMAC-SHA256 of the body.
+
+## On your own site
+
+Token check in a frame:
+
+\`\`\`
+<iframe src="https://melora.markets/embed.html?token=0x..."
+  title="Token check" width="360" height="190"></iframe>
+\`\`\`
+
+A flower from any address:
+
+\`\`\`ts
+import { flowerView } from 'https://melora.markets/app/bloom.js';
+
+document.body.append(flowerView('0x5ebd8efb0ff0387702365ec0baccda20621f54eb', { px: 200 }));
+\`\`\`
+`],["read","Read Hyperliquid",`# Read Hyperliquid from a contract
 
 Elysium lets a contract read Hyperliquid through fixed addresses. This guide goes from one read to a safe one.
 
@@ -438,6 +616,9 @@ The site is plain HTML, CSS and JavaScript modules. It has no framework, no buil
 | \`js/card.mjs\` | Makes the pictures you can share |
 | \`js/address.mjs\` | Reads and compares addresses |
 | \`live.mjs\`, \`pulse.mjs\` | The live desk, and rows that light up with real trades |
+| \`app/\` | Token tools and practice launch |
+| \`contracts/\` | The sale contracts and their tests |
+| \`server/\` | API, AI assistant door and alarms |
 | \`fx/\` | Petals that fly while you scroll, the exit price, the sandwich model and the value chart |
 | \`motion.mjs\` | Slow turning and growing, off when you ask your device for less motion |
 

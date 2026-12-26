@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Token check by Melora</title><meta name="robots" content="noindex">
+<style>@font-face{font-family:Space Grotesk;src:url(sg.woff2) format("woff2");font-weight:300 700}*{box-sizing:border-box;margin:0}body{font:400 15px/1.35 Space Grotesk,system-ui,sans-serif;background:transparent}a{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center;min-height:180px;padding:18px;background:#04181C;color:#F3FBFD;border:1px solid #1D414A;border-radius:20px;text-decoration:none}a:focus-visible{outline:3px solid #FFC45C}canvas{width:96px;height:96px}b{display:block;font-size:24px;letter-spacing:-.03em;overflow-wrap:anywhere;line-height:1.1}p{color:#A9C6CE}strong{color:#4BBFE2}</style></head>
+<body><script type="module">
+import { flowerView } from './app/bloom.js'; import { token, isAddress } from './app/market.js'; import { checks, sell, price } from './app/check.js'; import { grade } from './app/signs.js'; import { el, usd } from './app/lib.js';
+const a = new URLSearchParams(location.search).get('token') ?? '';
+if (!isAddress(a)) document.body.append(el('p', {}, 'Add ?token= and a token address.'));
+else { const say = el('div', {}, el('p', {}, 'Loading')); document.body.append(el('a', { href: `tools.html#/t/${a}`, target: '_blank', rel: 'noopener' }, flowerView(a, { px: 96 }), say));
+  const load = async () => { try { const t = await token(a); if (!t) return say.replaceChildren(el('p', {}, 'Not a token on Elysium.')); const g = grade(checks(t)), l = t.pools[0]?.liquidity; say.replaceChildren(el('b', {}, t.symbol), el('p', {}, price(t.price)), el('p', {}, el('strong', {}, `${g.good} good signs`), `, ${g.bad} to look at`), l ? el('p', {}, `$1,000 sold brings about ${usd(sell(1000, l).get)}`) : '', el('p', {}, t.sample ? 'Sample, made-up numbers' : 'Melora. Not advice.')); } catch { if (say.children.length < 2) say.replaceChildren(el('p', {}, 'No answer right now.')); } };
+  load(); setInterval(() => document.hidden || load(), 60000); }
+</script></body></html>

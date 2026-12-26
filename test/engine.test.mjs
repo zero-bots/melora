@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as E from '../app/engine.js';
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`), H = 36e5, D = 24 * H;
+const mk = () => E.newSale({ supply: 1e6, min: 1e4, max: 5e4 });
+test('same numbers as FairSale.t.sol', () => { const s = mk(); E.join(s, 'ana', 6e4, 1); E.join(s, 'ben', 3e4, 2); E.join(s, 'cat', 1e4, 3); E.settle(s, D); near(E.result(s, 'ana').tokens, 6e5); near(E.result(s, 'ana').refund, 3e4); near(E.result(s, 'cat').refund, 5e3); near(s.feePaid + s.pool.money + s.reserve + s.vault, s.raised); });
+test('old data stops the price, then it settles', () => { const s = mk(); E.join(s, 'ana', 2e4, 1); s.market.age = 5000; assert.throws(() => E.settle(s, D), /too old/); E.extend(s, D); assert.equal(E.phase(s, D + 1), 'open'); s.market.age = 100; E.settle(s, D + 6e5); assert.equal(s.raised, 2e4); });
+test('under the minimum everyone is refunded', () => { const s = mk(); E.join(s, 'ana', 9999, 1); E.settle(s, D); assert.equal(E.result(s, 'ana').refund, 9999); });
+test('return, vote and steps', () => { const s = mk(); E.join(s, 'ana', 3e4, 1); E.join(s, 'ben', 2e4, 2); E.settle(s, D); E.claim(s, 'ana', D); E.giveBack(s, 'ana', D); near(s.back, 18000); assert.throws(() => E.object(s, 'ben', D)); E.sendReserve(s, 8 * D); assert.throws(() => E.object(s, 'ana', 8 * D)); E.release(s, 31 * D); assert.ok(s.team > 0); E.object(s, 'ben', 32 * D); assert.ok(s.stopped); assert.throws(() => E.release(s, 99 * D)); });
+test('leave until the close only', () => { const s = mk(); E.join(s, 'ana', 5, 1); E.leave(s, 'ana', 5, 2); assert.equal(s.total, 0); assert.throws(() => E.leave(s, 'ana', 5, 3)); });
